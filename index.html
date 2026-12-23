@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>九路圍棋 FinalTerm</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1f3a34;color:#f3ead8;font-family:"Noto Serif TC","PMingLiU",serif;text-align:center;padding:12px}
+h1{font-size:1.5rem;margin:8px}
+.boards{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:24px;overflow:hidden;padding:4px 0 20px}
+svg{background:#d9a85b;border-radius:6px;touch-action:manipulation;cursor:pointer}
+#board{width:min(94vw,92vh,600px);transform:perspective(1100px) rotateX(36deg);margin:-45px 0 -35px;box-shadow:0 6px 0 #b98a45,0 12px 0 #9c7034,0 18px 0 #7d5726,0 34px 30px #0009}
+figure{margin:0}#top{width:min(70vw,280px)}figcaption{margin-top:6px}
+#top .side{display:none}
+button,select{font:inherit;margin:3px;padding:6px 12px;border:1px solid #d9a85b;border-radius:4px;background:#16302a;color:inherit;cursor:pointer}
+p{margin:6px;min-height:1.5em}
+.st{animation:drop .25s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes drop{from{transform:translateY(-45px) scale(1.25);opacity:0}}
+.cap{animation:cap .5s forwards;transform-box:fill-box;transform-origin:center}
+@keyframes cap{to{transform:scale(2);opacity:0}}
+.rip{fill:none;stroke:#fff;animation:rip .6s forwards}
+@keyframes rip{from{r:20px;opacity:1}to{r:52px;opacity:0}}
+.qi{animation:qi 1.4s ease-in-out infinite;pointer-events:none}
+@keyframes qi{50%{opacity:.25}}
+.atari{fill:none;stroke:#e0301e;stroke-width:4;animation:qi .6s infinite}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+
+/* 水墨風格 */
+@import url('https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap');
+body{color:#22211f;font-family:"LXGW WenKai TC","DFKai-SB","BiauKai",serif;overflow-x:hidden;min-height:100vh;
+background:radial-gradient(ellipse 45% 22% at 8% 96%,#3338 0,#5554 45%,transparent 72%),radial-gradient(ellipse 35% 32% at 24% 108%,#4447,transparent 70%),radial-gradient(ellipse 50% 24% at 94% 100%,#3336,transparent 70%),radial-gradient(circle at 88% 10%,#a8322a55 0 34px,transparent 36px),#ece7da}
+h1{font-size:2rem;letter-spacing:.15em}
+button,select{background:#f6f2e8cc;border:2px solid #2b2a27;border-radius:45% 4px 40% 5px/6px 40% 5px 45%}
+button:hover{background:#2b2a27;color:#f6f2e8}
+.boards{overflow:visible;padding-bottom:45px}
+svg{background:#e3d9c1;border-radius:3px}
+#board{overflow:visible;box-shadow:0 7px 0 #8d8672,0 14px 0 #56524a,0 20px 0 #2b2a27,0 36px 40px #0006}
+#top{border:2px solid #2b2a27}
+.st{animation:drop .15s .38s ease-out backwards}
+@keyframes drop{from{opacity:0;transform:scale(1.15)}}
+.rip{stroke:#1c1b19;stroke-width:5;animation:rip .8s .42s ease-out both}
+@keyframes rip{from{r:20px;opacity:.7;stroke-width:12px}to{r:58px;opacity:0;stroke-width:1px}}
+.cap{animation:cap .9s .45s both}
+@keyframes cap{to{transform:scale(2.4);opacity:0;filter:blur(7px)}}
+.atari{stroke:#b3261e}
+.hand{animation:hand .95s both;pointer-events:none}
+@keyframes hand{0%{transform:translate(20px,130px);opacity:0;animation-timing-function:cubic-bezier(.2,.7,.3,1)}35%{transform:translate(0,-10px) scale(1.06);opacity:1;animation-timing-function:ease-in}44%{transform:translate(0,0);opacity:1}58%{transform:translate(0,0);opacity:1;animation-timing-function:ease-in}100%{transform:translate(20px,130px);opacity:0}}
+#top .hand{display:none}
+
+/* 古風：茶桌、竹林、熱茶 */
+.boards{box-sizing:border-box;max-width:1180px;margin:30px auto 18px;padding:40px 60px 55px;column-gap:130px;row-gap:60px;border-radius:14px;border:3px solid #3b2415;box-shadow:0 14px 0 #3b2415,0 30px 35px #0005;
+background:repeating-linear-gradient(177deg,#0000 0 13px,#2a150822 14px 16px),linear-gradient(#8a5a35,#6b4226)}
+figcaption{color:#f6ecd8}
+.grove{position:fixed;bottom:0;width:210px;height:100vh;z-index:-1;pointer-events:none}
+.grove.l{left:0}.grove.r{right:0;transform:scaleX(-1)}
+.bamboo{position:absolute;inset:0;width:100%;height:100%;background:none}
+.leaf{animation:sway 4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:left center}
+@keyframes sway{to{transform:rotate(7deg)}}
+#tea{display:block;width:230px;margin:14px auto 0;background:none;cursor:default}
+.steam{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;animation:steam 3s ease-in-out infinite}
+@keyframes steam{0%{opacity:0;transform:translateY(12px)}50%{opacity:.75}100%{opacity:0;transform:translateY(-18px)}}
+@media(max-width:700px){.boards{padding:30px 12px}.grove{width:90px;opacity:.5}}
+
+/* 水墨長卷場景 */
+#hills{position:fixed;left:0;bottom:0;width:100%;height:80vh;z-index:-2;background:none;pointer-events:none}
+.boards{position:relative;width:100%;max-width:1600px;margin:28px auto 30px;padding:80px 120px 90px;column-gap:150px;border:0;border-radius:0;
+background:radial-gradient(ellipse at 50% 45%,#fbf7eccc 40%,#e6dcc4b3);box-shadow:0 0 0 1px #6b5a3c,inset 0 0 0 10px #8c9484aa,0 18px 40px #0003}
+.boards::before,.boards::after{position:absolute;top:50%;translate:0 -50%;writing-mode:vertical-rl;font-size:1.7rem;letter-spacing:.5em;padding:18px 9px;background:#f7f1e1;border-top:6px solid #2b2a27;border-bottom:6px solid #2b2a27}
+.boards::before{content:"落子無悔大丈夫";right:30px}.boards::after{content:"觀棋不語真君子";left:30px}
+#board{width:min(94vw,96vh,660px)}
+figcaption{color:#2b2a27}
+#props{display:block;width:340px;max-width:100%;margin:36px auto 0;background:none;cursor:default;overflow:visible}
+#props .steam{stroke:#777}
+@media(max-width:900px){.boards{padding:30px 8px}.boards::before,.boards::after{display:none}}
+
+.arena{display:flex;flex-direction:column;align-items:center}
+.set{display:flex;align-items:flex-end;gap:6px;width:min(94vw,660px)}
+.set svg{background:none;cursor:default;max-width:34vw}
+.set span{font-size:1rem;line-height:1.5;padding:0 8px 14px}
+.set.w{justify-content:flex-start;margin-bottom:55px}.set.b{justify-content:flex-end;margin-top:60px}.set.b span{order:3}
+.hand{animation:hand 1.05s both}
+@keyframes hand{0%{transform:translate(20px,260px) scale(1.25);opacity:0;animation-timing-function:ease-out}24%{transform:translate(8px,70px) scale(1.4);opacity:1}40%{transform:translate(0,0) scale(1);animation-timing-function:ease-out}48%{transform:translate(0,3px) scale(.96)}60%{transform:translate(0,0) scale(1);opacity:1;animation-timing-function:ease-in}100%{transform:translate(20px,260px) scale(1.25);opacity:0}}
+.hsh{animation:hsh 1.05s both;pointer-events:none}
+@keyframes hsh{0%,100%{transform:translate(90px,280px);opacity:0}24%{transform:translate(55px,110px);opacity:.14}40%,60%{transform:translate(5px,8px);opacity:.28}}
+#top .hsh{display:none}
+/* 立體捲軸對聯 */
+.boards::before,.boards::after{writing-mode:vertical-rl;font-weight:700;font-size:1.9rem;letter-spacing:.4em;padding:34px 12px;color:#1d1b18;text-shadow:2px 2px 0 #b9a77f;border:7px solid #5f7268;border-width:22px 7px;
+background:linear-gradient(#b3261e,#b3261e) center bottom 9px/24px 24px no-repeat,linear-gradient(90deg,#d8ccab,#fffaea 45%,#cbbd97);
+box-shadow:0 -28px 0 -18px #3b2415,0 28px 0 -18px #3b2415,10px 14px 16px #0005;transform-origin:top center}
+.boards::before{animation:swingR 6s ease-in-out infinite alternate}.boards::after{animation:swingL 6s ease-in-out infinite alternate}
+@keyframes swingR{from{transform:perspective(600px) rotateY(-24deg) rotate(-.8deg)}to{transform:perspective(600px) rotateY(-12deg) rotate(.8deg)}}
+@keyframes swingL{from{transform:perspective(600px) rotateY(24deg) rotate(.8deg)}to{transform:perspective(600px) rotateY(12deg) rotate(-.8deg)}}
+</style>
+</head>
+<body>
+<svg id="hills" viewBox="0 0 1600 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="ink" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#26302e"/><stop offset="1" stop-color="#26302e" stop-opacity="0"/></linearGradient></defs>
+<path d="M0 330Q120 300 210 150Q250 110 290 180Q390 330 520 300Q700 260 820 370Q1050 330 1180 170Q1240 100 1290 190Q1400 340 1600 280V600H0Z" fill="url(#ink)" opacity=".2"/>
+<path d="M0 430Q90 420 150 300Q180 270 220 340Q330 500 600 470Q900 410 1100 480Q1300 470 1420 300Q1450 270 1490 340L1600 420V600H0Z" fill="url(#ink)" opacity=".4"/>
+<path d="M620 120q14-12 28 0q14-12 28 0M700 90q10-9 20 0q10-9 20 0M760 140q8-7 16 0q8-7 16 0" fill="none" stroke="#333" stroke-width="3"/></svg>
+<h1 id="title"></h1>
+<div>
+<select id="mode"><option value="ai">對電腦（你執黑）</option><option value="pvp">雙人對弈</option></select>
+<select id="rule"><option value="am">圍棋協會規則：數子法，黑貼 3¾ 子</option><option value="pro">職業賽：比目法，黑貼 6 目半</option></select><select id="level" aria-label="電腦難度"><option value="1">難度：初級</option><option value="2" selected>難度：中級</option><option value="3">難度：高級</option></select><button id="new">新局</button><button id="pass">虛手</button><button id="undo">悔棋</button><button id="resign">認輸</button><button id="count" hidden>確認勝負</button><button id="qi">氣：開</button><button id="mus">音樂：開</button><button id="sfx">音效：開</button>
+</div>
+<p id="msg" aria-live="polite"></p>
+<div class="boards">
+<div class="arena"><div class="set w" id="setW"></div>
+<svg id="board" viewBox="0 0 500 500" role="img" aria-label="九路立體棋盤"></svg>
+<div class="set b" id="setB"></div></div>
+<figure><svg id="top" viewBox="0 0 500 500" role="img" aria-label="九路俯視圖"></svg><figcaption>2D 俯視圖（也可以點著下）</figcaption>
+</figure>
+</div>
+<p id="info"></p>
+<p><small>禁自殺、禁全局同形。雙方連續虛手後，點死子標記，再按「確認勝負」。</small></p>
+<script>
+// 2.5D 竹林布景
+const cyl=(id,a,m,z)=>`<linearGradient id="${id}"><stop stop-color="${a}"/><stop offset=".35" stop-color="${m}"/><stop offset="1" stop-color="${z}"/></linearGradient>`;
+document.body.insertAdjacentHTML("beforeend",`<svg width="0" height="0" style="position:absolute;background:none"><defs>${cyl("bb","#3d5a2e","#b9d187","#24381c")}${cyl("pot","#8a4a36","#c98568","#3f1c12")}${cyl("cup","#b7c9bd","#fbfff9","#7d988c")}</defs></svg>`);
+const layers=[];
+for(const side of ["l","r"])[[.55,.35,3,110,10],[.8,.65,1,60,17],[1,.95,0,8,26]].forEach(([sc,op,blur,x0,w],d)=>{
+  let h="";
+  for(let k=0;k<2;k++){
+    const x=x0+k*62;
+    for(let y=900-k*37;y>40+(2-d)*90+k*60;y-=96){
+      h+=`<rect x="${x}" y="${y-92}" width="${w}" height="92" rx="4" fill="url(#bb)"/><ellipse cx="${x+w/2}" cy="${y-93}" rx="${w/2+3}" ry="4" fill="#5d7a3c"/>`;
+      if((y/96+k+d|0)%2)for(const r of [-30,6,40])h+=`<g transform="translate(${x+w} ${y-92}) rotate(${r}) scale(${sc*1.2})"><path class="leaf" d="M0 0Q30-15 74 4Q32 11 0 0Z" fill="#4c6e37"/><path class="leaf" d="M0 0Q34-3 74 4" fill="none" stroke="#a9c47a"/></g>`;
+    }
+  }
+  const wrap=document.createElement("div");
+  wrap.className="grove "+side;
+  wrap.innerHTML=`<svg class="bamboo" viewBox="0 0 190 900" preserveAspectRatio="xMinYMax slice" aria-hidden="true" style="opacity:${op};filter:blur(${blur}px)">${h}</svg>`;
+  document.body.append(wrap);layers.push([wrap.firstChild,(d+1)*7]);
+});
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)addEventListener("pointermove",e=>{
+  const dx=e.clientX/innerWidth-.5;
+  for(const[el,k]of layers)el.style.translate=`${-dx*k}px 0`;
+});
+const STUDENT_ID = "1142950";
+const BLACK_WIN = 44.25;       // 81 點的一半 40.5 + 貼子 3.75（協會貼子套用於九路）
+const $=id=>document.getElementById(id), N=9;
+document.title=$("title").textContent=STUDENT_ID+"-FinalTerm 九路圍棋";
+let showQi=true,b,turn,hist,seen,passes,state,dead,last,caps,timer;
+
+const nb=i=>{const x=i%N,y=i/N|0,r=[];if(x)r.push(i-1);if(x<8)r.push(i+1);if(y)r.push(i-N);if(y<8)r.push(i+N);return r};
+function group(bd,i){const s=new Set([i]),lib=new Set();for(const p of s)for(const q of nb(p)){if(!bd[q])lib.add(q);else if(bd[q]===bd[i])s.add(q)}return{s,lib}}
+function tryMove(i,c){
+  if(b[i])return null;
+  const n=b.slice(),cap=[];n[i]=c;
+  for(const q of nb(i))if(n[q]===3-c){const g=group(n,q);if(!g.lib.size)g.s.forEach(p=>{cap.push([p,n[p]]);n[p]=0})}
+  if(!group(n,i).lib.size||seen.has(n.join("")))return null;
+  return{n,cap};
+}
+function reset(){clearTimeout(timer);b=Array(81).fill(0);turn=1;hist=[];seen=new Set([b.join("")]);passes=0;state="play";dead=new Set();last=-1;caps=[0,0,0];draw();say("黑棋先行")}
+const save=()=>hist.push({b:b.slice(),turn,passes,last,caps:caps.slice(),seen:new Set(seen)});
+function play(i){
+  const m=tryMove(i,turn);
+  if(!m){say("這裡不能下（已有子、自殺或打劫）");tone(140,.15,"square");return}
+  save();b=m.n;seen.add(b.join(""));passes=0;last=i;caps[turn]+=m.cap.length;
+  clack();if(m.cap.length)m.cap.forEach((_,k)=>tone(600+k*120,.18,"triangle",.2,k*.07));
+  const atari=nb(i).some(q=>b[q]===3-turn&&group(b,q).lib.size===1);
+  if(atari)tone(988,.25,"sawtooth",.1,.12);
+  turn=3-turn;draw(i,m.cap);say((m.cap.length?"提 "+m.cap.length+" 子！":atari?"叫吃！":"")+name(turn)+"落子");next();
+}
+function pass(){
+  if(state!=="play")return;
+  save();passes++;last=-1;const who=name(turn);turn=3-turn;tone(330,.2);
+  if(passes>1){state="mark";draw();say("雙方虛手。請點死子，再按「確認勝負」");return}
+  draw();say(who+"虛手，換"+name(turn));next();
+}
+const name=c=>c===1?"黑棋":"白棋";
+const aiTurn=()=>$("mode").value==="ai"&&turn===2&&state==="play";
+function next(){if(aiTurn())timer=setTimeout(ai,1100)}
+// 電腦：初級=多半隨手下；中級=提子、救子、長氣；高級=中級候選點 + 隨機模擬對局
+function ai(){
+  const level=+$("level").value, list=[];
+  for(let i=0;i<81;i++){
+    const m=tryMove(i,2);if(!m)continue;
+    const around=nb(i);
+    if(around.every(q=>b[q]===2)&&!m.cap.length)continue;
+    const g=group(m.n,i),x=i%9,y=i/9|0,edge=Math.min(x,y,8-x,8-y);
+    let s=1+Math.random()*3+m.cap.length*30+[-4,1,5,4,3][edge];
+    for(const q of around){
+      if(b[q]===2&&group(b,q).lib.size===1&&g.lib.size>1)s+=20;
+      if(b[q]===1){const l=group(m.n,q).lib.size;s+=l===1?10:l===2?4:2}
+    }
+    if(g.lib.size===1&&!m.cap.length)s-=25;
+    if(around.filter(q=>b[q]===2).length>2)s-=6;
+    list.push({i,s,n:m.n});
+  }
+  list.sort((a,c)=>c.s-a.s);
+  if(!list.length||(passes&&score().win===2))return pass();
+  if(level===1&&Math.random()<.7)return play(list[Math.random()*list.length|0].i);
+  if(level<3)return play(list[0].i);
+  const top=list.slice(0,14).map(c=>({...c,w:0,t:0})),end=Date.now()+1200;
+  for(let k=0;k<2800&&(k<top.length||Date.now()<end);k++){
+    const c=top[k%top.length];c.t++;c.w+=playout(c.n);
+  }
+  const val=c=>c.w/c.t+c.s*.004;
+  play(top.reduce((a,c)=>val(c)>val(a)?c:a).i);
+}
+// 從白棋剛下完的盤面隨機下到終局，白勝回傳 1
+function playout(start){
+  const bd=start.slice();let c=1,skip=0;
+  for(let n=0;n<110&&skip<2;n++){
+    const empty=[];bd.forEach((v,i)=>{if(!v)empty.push(i)});
+    let moved=false;
+    while(empty.length&&!moved){
+      const k=Math.random()*empty.length|0,i=empty[k];
+      empty[k]=empty[empty.length-1];empty.pop();
+      const around=nb(i);
+      if(around.every(q=>bd[q]===c))continue;
+      bd[i]=c;let took=0;
+      for(const q of around)if(bd[q]===3-c){const g=group(bd,q);if(!g.lib.size){g.s.forEach(p=>bd[p]=0);took++}}
+      if(!took&&!group(bd,i).lib.size){bd[i]=0;continue}
+      moved=true;
+    }
+    skip=moved?0:skip+1;c=3-c;
+  }
+  let black=0;
+  bd.forEach((v,i)=>{
+    if(v===1)black++;
+    else if(!v){const t=nb(i).map(q=>bd[q]);black+=t.every(x=>x===1)?1:t.includes(2)&&!t.includes(1)?0:.5}
+  });
+  return black<44.25?1:0;
+}
+function score(){
+  const bd=b.map((c,i)=>dead.has(i)?0:c),done=new Set();let black=0,white=0,neutral=0;
+  bd.forEach((c,i)=>{
+    if(c===1)black++;else if(c===2)white++;
+    else if(!done.has(i)){
+      const s=new Set([i]),t=new Set();
+      for(const p of s){done.add(p);for(const q of nb(p)){if(bd[q])t.add(bd[q]);else s.add(q)}}
+      if(t.size===1){t.has(1)?black+=s.size:white+=s.size}else neutral+=s.size;
+    }
+  });
+  if($("rule").value==="am"){
+    black+=neutral/2;white+=neutral/2;
+    return{black,white,win:black>=BLACK_WIN?1:2,text:`黑 ${black} 子，白 ${white} 子`};
+  }
+  // 比目法：圍住的空點 + 提子 + 死子，白加貼目 6.5
+  let bp=caps[1],wp=caps[2]+6.5;
+  b.forEach((c,i)=>{if(dead.has(i))c===1?wp++:bp++});
+  bp+=black-bd.filter(c=>c===1).length;
+  wp+=white-bd.filter(c=>c===2).length;
+  return{black:bp,white:wp,win:bp>wp?1:2,text:`黑 ${bp} 目，白 ${wp} 目（含貼目），相差 ${Math.abs(bp-wp)} 目`};
+}
+function finish(text){state="over";clearTimeout(timer);draw();say(text);[523,659,784,1047].forEach((f,k)=>tone(f,.4,"sine",.2,k*.15))}
+
+// 水墨手：黑棋從下方伸入，白棋從上方伸入
+function hand(i,c){
+  const palm="M-9 -6C-10 -19 6 -21 9 -8C13 18 17 45 24 66C34 68 39 76 40 86C50 82 59 88 58 98C68 98 73 108 68 120C66 140 62 155 64 172L14 178C10 155 -8 135 -20 112C-28 96 -32 76 -24 68C-14 62 -8 84 4 94C0 62 -7 24 -9 -6Z";
+  const under="M10 22C20 30 24 55 27 72L5 75C2 55 0 35 10 22Z", arm="M8 170Q40 158 70 164L125 340 5 350Z";
+  const ink='stroke="#5a3a28" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+  return `<g transform="translate(${pos(i%9)} ${pos(i/9|0)}) rotate(${c===1?-35:145})" pointer-events="none">
+  <defs><linearGradient id="skin"><stop stop-color="#c8936f"/><stop offset=".45" stop-color="#fbe3cb"/><stop offset="1" stop-color="#b98260"/></linearGradient>
+  <linearGradient id="robe"><stop stop-color="#1d2426"/><stop offset=".45" stop-color="#56666a"/><stop offset="1" stop-color="#14191b"/></linearGradient></defs>
+  <g class="hsh" fill="#000"><path d="${palm}"/><path d="${arm}"/><circle r="21"/></g>
+  <g class="hand"><path d="${under}" fill="#b98260" ${ink}/>
+  <ellipse cy="5" rx="21" ry="20" fill="${c===1?"#000":"#8f897c"}"/><circle r="21" fill="url(#g${c})"/>
+  <path d="${palm}" fill="url(#skin)" ${ink}/>
+  <path d="M-5 -10Q1 -17 6 -9Q6 -1 1 1Q-4 0 -5 -10Z" fill="#f6c9bd" ${ink}/>
+  <path d="M24 68Q27 84 23 98M40 87Q42 100 38 110M58 99Q58 110 53 118M14 40l6 2" fill="none" ${ink}/>
+  <path d="M1 8Q8 35 17 66" fill="none" stroke="#fff6" stroke-width="4" stroke-linecap="round"/>
+  <path d="${arm}" fill="url(#robe)"/><path d="M8 170Q40 158 70 164L74 178Q40 172 12 185Z" fill="#e9dfc8" ${ink}/></g></g>`;
+}
+const pos=v=>50+v*50, XY=i=>`cx="${pos(i%9)}" cy="${pos(i/9|0)}"`;
+function draw(fresh=-1,cap=[]){
+  let h=`<defs><radialGradient id="g1" cx=".35" cy=".3"><stop stop-color="#666"/><stop offset="1" stop-color="#050505"/></radialGradient><radialGradient id="g2" cx=".35" cy=".3"><stop stop-color="#fff"/><stop offset="1" stop-color="#c9c4b8"/></radialGradient></defs>`;
+  for(let k=0;k<9;k++){const p=pos(k);h+=`<path d="M50 ${p}H450M${p} 50V450" stroke="#2b2a27" stroke-width="1.5"/><text x="${p}" y="22" text-anchor="middle" font-size="14">${"ABCDEFGHJ"[k]}</text><text x="18" y="${p+5}" text-anchor="middle" font-size="14">${9-k}</text>`}
+  for(const i of [20,24,40,56,60])h+=`<circle ${XY(i)} r="4" fill="#2b2a27"/>`;
+  b.forEach((c,i)=>{if(c)h+=`<ellipse class="side ${i===fresh?"st":""}" cx="${pos(i%9)}" cy="${pos(i/9|0)+7}" rx="22" ry="21" fill="${c===1?"#000":"#8f897c"}" opacity="${dead.has(i)?.35:1}"/><circle ${XY(i)} r="22" fill="url(#g${c})" opacity="${dead.has(i)?.35:1}" class="${i===fresh?"st":""}"/>`});
+  if(showQi&&state==="play"){
+    const done=new Set();
+    b.forEach((c,i)=>{
+      if(!c||done.has(i))return;
+      const g=group(b,i);g.s.forEach(p=>done.add(p));
+      // 黑棋的氣：藍色光點；白棋的氣：白色光圈（共用的氣會重疊顯示）
+      for(const q of g.lib)h+=c===1?`<circle ${XY(q)} r="6" fill="#2f6f6a" class="qi"/>`:`<circle ${XY(q)} r="11" fill="#fffdf6" fill-opacity=".55" stroke="#4a4843" stroke-width="3" stroke-dasharray="30 5 18 4" class="qi"/>`;
+      if(g.lib.size===1)for(const p of g.s)h+=`<circle ${XY(p)} r="23" class="atari"/>`;
+      h+=`<text x="${pos(i%9)}" y="${pos(i/9|0)+6}" text-anchor="middle" font-size="17" fill="${c===1?"#fff":"#000"}">${g.lib.size}</text>`;
+    });
+  }
+  if(last>=0)h+=`<circle ${XY(last)} r="${showQi?14:7}" fill="none" stroke="#b3261e" stroke-width="2"/>`;
+  if(fresh>=0)h+=`<circle ${XY(fresh)} r="20" class="rip"/>`;
+  for(const[p,c]of cap)h+=`<circle ${XY(p)} r="22" fill="url(#g${c})" class="cap"/>`;
+  for(let i=0;i<81;i++)h+=`<circle data-i="${i}" ${XY(i)} r="25" fill="transparent"/>`;
+  if(fresh>=0)h+=hand(fresh,3-turn);
+  $("board").innerHTML=$("top").innerHTML=h;
+  const stone=(x,y,c)=>`<ellipse cx="${x}" cy="${y+2}" rx="11" ry="7" fill="${c===1?"#000":"#8f897c"}"/><ellipse cx="${x}" cy="${y}" rx="11" ry="7" fill="url(#g${c})"/>`;
+  for(const[id,c,label]of[["setB",1,"黑方（我方）"],["setW",2,"白方（對手）"]]){
+    const bowl=`<svg viewBox="0 0 130 90" width="130"><ellipse cx="65" cy="78" rx="56" ry="10" fill="#0003"/><path d="M28 30C-2 46 14 80 65 80S128 46 102 30Z" fill="url(#pot)"/><ellipse cx="65" cy="30" rx="38" ry="14" fill="#2c150d" stroke="#c98568" stroke-width="4"/>${[[48,31],[66,25],[83,31],[58,36],[74,35]].map(([x,y])=>stone(x,y,c)).join("")}</svg>`;
+    const got=Array.from({length:Math.min(caps[c],24)},(_,k)=>stone(30+k%6*14,52-(k/6|0)*7,3-c)).join("");
+    const lid=`<svg viewBox="0 0 130 90" width="120"><ellipse cx="65" cy="62" rx="58" ry="22" fill="#4a2216"/><ellipse cx="65" cy="56" rx="58" ry="22" fill="url(#pot)"/><ellipse cx="65" cy="55" rx="49" ry="17" fill="#6b3526"/>${got}</svg>`;
+    $(id).innerHTML=(c===1?lid+bowl:bowl+lid)+`<span>${label}<br>提子 ${caps[c]}</span>`;
+  }
+  $("info").textContent="";
+  $("count").hidden=state!=="mark";
+}
+const say=t=>$("msg").textContent=t;
+
+let ac,musicOn=true,sfxOn=true,note=0;
+function tone(f,d,type="sine",v=.2,delay=0,music=false){
+  if(!ac||!(music?musicOn:sfxOn))return;
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+}
+const clack=()=>{tone(900,.05,"square",.12,.4);tone(220,.12,"triangle",.3,.4)};
+// 背景音樂：五聲音階（程式合成，不需音檔）
+const tune=[262,0,330,0,392,0,0,0,440,0,392,0,294,0,0,0];
+function audio(){
+  if(ac){ac.resume();return}
+  ac=new(window.AudioContext||window.webkitAudioContext)();
+  setInterval(()=>{const f=tune[note++%16];if(f){tone(f,3.5,"sine",.025,0,true)}},1400);
+}
+document.addEventListener("pointerdown",audio);
+document.addEventListener("keydown",audio);
+$("board").onclick=$("top").onclick=e=>{
+  const d=e.target.dataset.i;
+  if(d===undefined)return;
+  const i=+d;
+  if(state==="mark"&&b[i]){const on=!dead.has(i);group(b,i).s.forEach(p=>on?dead.add(p):dead.delete(p));draw()}
+  else if(state==="play"&&!aiTurn())play(i);
+};
+$("new").onclick=$("mode").onchange=reset;
+$("pass").onclick=()=>{if(!aiTurn())pass()};
+$("undo").onclick=()=>{
+  clearTimeout(timer);if(!hist.length)return;
+  let s=hist.pop();
+  if($("mode").value==="ai"&&s.turn===2&&hist.length)s=hist.pop();
+  ({b,turn,passes,last,caps,seen}=s);state="play";dead.clear();draw();say("已悔棋");next();
+};
+$("resign").onclick=()=>{if(state!=="over"&&!aiTurn())finish(name(turn)+"認輸，"+name(3-turn)+"勝！")};
+$("count").onclick=()=>{const s=score();finish(`${s.text}：${name(s.win)}勝！`)};
+$("rule").onchange=reset;
+$("mus").onclick=e=>{musicOn=!musicOn;e.target.textContent="音樂："+(musicOn?"開":"關")};
+$("qi").onclick=e=>{showQi=!showQi;e.target.textContent="氣："+(showQi?"開":"關");draw()};
+$("sfx").onclick=e=>{sfxOn=!sfxOn;e.target.textContent="音效："+(sfxOn?"開":"關")};
+reset();
+</script>
+</body>
+</html>
